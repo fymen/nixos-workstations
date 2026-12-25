@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "source": {
+    "repository": "fymen/play-with-nixOS",
+    "commit": "63880d9c1d3d1feaca1e78394267d253bb081654",
+    "lockBlob": "f81dcd97a95830f66e4303a1158535e22d92ee80",
+    "checksBlob": "3ad0de908f5e1caae0460ca8b5d5fbd9ec4810f4"
+  },
+  "hosts": {
+    "desktop": {
+      "tree": "38b41472ed243e2b10dae68cf2e6df3fea18aa34",
+      "checks": [
+        "activation",
+        "critical-services",
+        "data-mounts",
+        "desktop",
+        "editor",
+        "exit-node",
+        "firewall",
+        "home-version",
+        "laptop-ssh",
+        "nix-trust",
+        "platform",
+        "ssh",
+        "system-version",
+        "theme"
+      ],
+      "drvSha256": "e1818f12ddb29a6452a9fdb97f793201c45138d6206ec4b6742287512e54920f"
+    },
+    "laptop": {
+      "tree": "3911c67326d34645c08c6ac058b35153665eb8a5",
+      "checks": [
+        "activation",
+        "boot-only",
+        "comin-acceptance",
+        "comin-metrics",
+        "comin-target",
+        "critical-services",
+        "firewall",
+        "home-version",
+        "media",
+        "nix-trust",
+        "plasma",
+        "platform",
+        "read-cache",
+        "ssh",
+        "system-version",
+        "terminal-editor"
+      ],
+      "drvSha256": "a89cb97eb8d6d29235586e3b9d5a0679485410268d484ca10fb9622e7812920c"
+    }
+  }
+}

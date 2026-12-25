@@ -1,0 +1,24 @@
+{
+  "desktop": {
+    "system": "x86_64-linux",
+    "desktop": "hyprland",
+    "ci": "none",
+    "useHomeManager": true,
+    "useComin": false,
+    "useStylix": true,
+    "useAgenix": true,
+    "allowSystemSubstitutes": false,
+    "stateVersion": "25.05"
+  },
+  "laptop": {
+    "system": "x86_64-linux",
+    "desktop": "plasma6",
+    "ci": "boot",
+    "useHomeManager": true,
+    "useComin": true,
+    "useStylix": false,
+    "useAgenix": true,
+    "allowSystemSubstitutes": false,
+    "stateVersion": "26.11"
+  }
+}
