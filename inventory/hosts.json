@@ -8,7 +8,12 @@
     "useStylix": true,
     "useAgenix": true,
     "allowSystemSubstitutes": false,
-    "stateVersion": "25.05"
+    "stateVersion": "25.05",
+    "username": "oscar",
+    "criticalServices": [
+      "tailscaled",
+      "honk-core"
+    ]
   },
   "laptop": {
     "system": "x86_64-linux",
@@ -19,6 +24,11 @@
     "useStylix": false,
     "useAgenix": true,
     "allowSystemSubstitutes": false,
-    "stateVersion": "26.11"
+    "stateVersion": "26.11",
+    "username": "oscar",
+    "criticalServices": [
+      "tailscaled",
+      "tailscale-exit-failover"
+    ]
   }
 }
