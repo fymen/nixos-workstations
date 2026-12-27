@@ -1,3 +1,6 @@
+let
+  scaleFilter = "ewa_lanczossharp";
+in
 {
   programs.mpv = {
     enable = true;
@@ -13,8 +16,8 @@
       save-position-on-quit = true;
       osc = true;
 
-      scale = "ewa_lanczossharp";
-      cscale = "ewa_lanczossharp";
+      scale = scaleFilter;
+      cscale = scaleFilter;
       video-sync = "display-resample";
       interpolation = true;
       tscale = "oversample";
