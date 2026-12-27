@@ -11,11 +11,12 @@ let
   betterTransition = "all 0.3s cubic-bezier(.55,-0.68,.48,1.682)";
   inherit (config.modules.desktop.waybar) compact;
   desktop = host == "desktop";
-  diskSpace = path: {
+  diskSpace = path: rec {
     paths = [ path ];
     interval = 30;
     format = "{path} {free:Gi}GiB";
-    tooltip-format = "{path}  ·  可用 {free} / {total}  ·  已用 {percentage_used}%";
+    tooltip-format = "{path}  ·  可用 {free} / {total}  ·  已用 {percentage_used}%"
+      + "  ·  警告 ${toString states.warning}%  ·  严重 ${toString states.critical}%";
     states = { warning = 85; critical = 92; };
   };
   timeout = lib.getExe' pkgs.coreutils "timeout";
