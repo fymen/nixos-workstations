@@ -1,0 +1,12 @@
+[permissions.filesystem]
+deny_read = [
+  "/run/ws-symphony-tracker",
+  "/run/ws-symphony-draft.sock",
+  "/var/lib/ws-symphony-native/.codex/auth.json",
+  "/var/lib/ws-symphony-native/.codex/sessions",
+  "/var/lib/ws-symphony-native/.codex/archived_sessions",
+  "/var/lib/ws-symphony-native/.codex/log",
+  "/var/lib/ws-symphony-native/.codex/*.sqlite*",
+  "/var/lib/ws-symphony-native/logs",
+  "/var/lib/ws-symphony-native/handoff",
+]

@@ -36,3 +36,11 @@ cost-gate:
 parity: check
 	python3 -B checks/parity.py
 ci: check lint unit scan-secrets
+
+.PHONY: symphony-check symphony-native symphony-isolation
+symphony-check:
+	bash checks/symphony.sh
+symphony-native: symphony-check
+	nix shell --offline --no-update-lock-file .#symphony .#symphony-tools -c bash checks/symphony-native.sh
+symphony-isolation:
+	nix eval --offline --no-update-lock-file --option allow-import-from-derivation false --json .#lib.symphonyChecks

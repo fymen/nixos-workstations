@@ -41,6 +41,8 @@ def inspect_hosts(hosts):
 def affected(path, hosts):
     if path.startswith(("docs/", "skills/", "scripts/test_")) or path in {"README.org","AGENTS.md"}:
         return set()
+    if path == "WORKFLOW.md" or path.startswith(("modules/symphony/", ".agents/skills/workstation-")):
+        return {"desktop"} & set(hosts)
     if path.startswith("hosts/"):
         name = path.split("/")[1]
         if name in hosts:
@@ -94,6 +96,7 @@ def lint(hosts):
 
 
 def unit():
+    run(["bash", "checks/symphony.sh"], timeout=180)
     with tempfile.TemporaryDirectory() as home:
         result = run([sys.executable, "-I", "-B", "-m", "unittest", "discover",
                       "-s", "scripts", "-p", "test_*.py"], env={"HOME": home}, timeout=180)
