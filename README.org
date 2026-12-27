@@ -18,14 +18,18 @@
 
 #+begin_src sh
 make inspect
+make impact
 make check
 make lint
 make unit
+nix develop --offline --no-update-lock-file --command make ci
 make verify HOST=desktop FORMAT=json
 make cost HOST=desktop FORMAT=json
 make compare SOURCE=../play-with-nixOS
 make parity SOURCE=../play-with-nixOS
 #+end_src
+
+=make impact= 检查已暂存、未暂存和未被忽略的未跟踪文件，列出受影响的主机和建议运行的检查。上面的离线 CI 命令需要预先缓存依赖，涵盖清单检查、语法检查、单元测试和凭证扫描。
 
 =compare= 验证旧提交。=parity= 还对照新系统实际求值结果。=cost= 是离线预览，未缓存时包含其他历史工作量，不代表新增编译。=make scan-secrets= 需要 gitleaks。完整工具环境可用 =nix develop --no-update-lock-file= 进入。详情见 [[file:docs/decisions/0002-local-candidates.org][本地验证和移交条件]]。
 
