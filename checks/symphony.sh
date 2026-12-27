@@ -21,6 +21,7 @@ git -C "$origin" -c user.name=Test -c user.email=test@example.invalid commit -qm
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.file://$origin.insteadOf"
 export GIT_CONFIG_VALUE_0=https://github.com/fymen/nixos-workstations.git
 
+export SYMPHONY_DRAFT_FILES=null
 export SYMPHONY_POLICY=$scratch/policy
 (cd "$origin" && sha256sum README.org) > "$SYMPHONY_POLICY"
 work=$scratch/work/GH-91

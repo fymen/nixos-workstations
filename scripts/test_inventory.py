@@ -23,4 +23,5 @@ class Boundaries(unittest.TestCase):
         if "vps" in hosts:
             self.assertEqual(maintenance.affected("profiles/server/home.nix", hosts), {"vps", "oracle-vps"})
         else:
-            self.assertEqual(maintenance.affected("config/themes/a.nix", hosts), {"desktop"})
+            for path in ("config/themes/semantic.nix", "system/desktop-packages.nix"):
+                self.assertEqual(maintenance.affected(path, hosts), {"desktop"})

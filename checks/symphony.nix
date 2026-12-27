@@ -66,7 +66,9 @@ let
       && socket.socketConfig.Accept && socket.socketConfig.SocketMode == "0660"
       && socket.socketConfig.SocketGroup == "ws-symphony-draft"
       && unit.serviceConfig.SupplementaryGroups == [ socket.socketConfig.SocketGroup ]
-      && lib.elem "ws-symphony-draft.socket" unit.requires && cfg.services.symphony.draftFiles == [ "README.org" ];
+      && lib.elem "ws-symphony-draft.socket" unit.requires
+      && unit.environment.SYMPHONY_DRAFT_FILES == publisher.environment.SYMPHONY_DRAFT_FILES
+      && unit.environment.SYMPHONY_DRAFT_FILES == "null";
     sandbox = unit.serviceConfig.DynamicUser && unit.serviceConfig.NoNewPrivileges
       && unit.serviceConfig.ProtectHome && unit.serviceConfig.PrivateDevices
       && unit.serviceConfig.ProtectSystem == "strict" && unit.serviceConfig.CapabilityBoundingSet == "";

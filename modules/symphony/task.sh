@@ -52,8 +52,8 @@ prepare() {
   git clone --quiet --no-tags --branch master https://github.com/fymen/nixos-workstations.git .
   if git show-ref --quiet --verify "refs/remotes/origin/$branch"; then
     git merge-base --is-ancestor origin/master "origin/$branch"
-    git diff --quiet origin/master "origin/$branch" -- . ':(exclude)README.org' ':(exclude)docs/notes/*.org'
     git switch --quiet --track "origin/$branch"
+    python3 -IB "$(dirname "${BASH_SOURCE[0]}")/scope.py"
   else
     git switch --quiet -c "$branch"
   fi

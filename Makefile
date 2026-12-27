@@ -42,5 +42,7 @@ symphony-check:
 	bash checks/symphony.sh
 symphony-native: symphony-check
 	nix shell --offline --no-update-lock-file .#symphony .#symphony-tools -c bash checks/symphony-native.sh
+# Historical equivalence is checked separately by make parity on the migration baseline.
 symphony-isolation:
-	nix eval --offline --no-update-lock-file --option allow-import-from-derivation false --json .#lib.symphonyChecks
+	nix eval --offline --no-update-lock-file --option allow-import-from-derivation false --json .#lib.symphonyChecks \
+	  --apply 'checks: builtins.removeAttrs checks [ "originalDesktop" ]'

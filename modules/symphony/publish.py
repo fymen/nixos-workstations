@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scope import check_paths, validate
 from identity import API, REPO, api, installation, need, run
 
 BOT = "fymen-symphony-developer[bot]"
@@ -15,11 +16,19 @@ LIMIT = 256 * 1024
 
 
 def files_allowed(body):
-    # One explicit section in the owner's GitHub issue form. Never accept globs.
-    parts = ("\n" + body.replace("\r", "") + "\n").split("\n### 允许自动交付的文件\n")
-    need(len(parts) == 2, "missing or ambiguous delivery scope")
-    paths = set(parts[1].split("\n### ", 1)[0].strip().splitlines())
-    need(paths and paths <= set(json.loads(os.environ["SYMPHONY_DRAFT_FILES"])), "unapproved paths")
+    # Only the owner's exact form field may narrow the installed policy.
+    heading = "允许自动交付的文件"
+    text = "\n" + body.replace("\r", "") + "\n"
+    need(body.strip(), "empty task")
+    if heading not in text:
+        return None
+    parts = text.split("\n### " + heading + "\n")
+    need(len(parts) == 2 and text.count(heading) == 1, "ambiguous delivery scope")
+    field = parts[1].split("\n### ", 1)[0].strip()
+    if field in ("", "_No response_"):
+        return None
+    paths = set(field.splitlines())
+    check_paths(paths)
     return paths
 
 
@@ -33,8 +42,10 @@ def stage(req, allowed, remote):
     need(git("rev-parse", "origin/master") == base, "master moved")
     git("merge-base", "--is-ancestor", base, head)
     git("switch", "-q", "--detach", head)
-    need(files and files.keys() <= allowed, "file scope")
-    need(all(re.fullmatch(r"README\.org|docs/notes/[a-zA-Z0-9_-]+\.org", f) for f in files), "unsafe path")
+    need(files and isinstance(files, dict), "empty request")
+    check_paths(files, allowed)
+    previous = validate(base, allowed=allowed)
+    need(allowed is not None or "README.org" not in previous | files.keys(), "list README explicitly")
     for name, content in files.items():
         target = Path(name)
         need(target.resolve().is_relative_to(Path.cwd()) and target.resolve() == Path.cwd()/name
@@ -43,8 +54,8 @@ def stage(req, allowed, remote):
         target.write_bytes(content.encode())
     git("add", "--", *files)
     git("diff", "--cached", "--check", base)
-    changed = set(git("diff", "--cached", "--no-renames", "--name-only", base).splitlines())
-    need(changed and changed <= allowed and git("diff", "--cached", "--name-only"), "empty or foreign diff")
+    changed = validate(base, files, allowed)
+    need(changed and git("diff", "--cached", "--name-only"), "empty or foreign diff")
     if remote == head:
         need(git("log", "-1", "--format=%(trailers:key=Symphony-Event,valueonly)", head) != req["event"],
              "event already published")
