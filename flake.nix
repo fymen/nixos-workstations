@@ -50,6 +50,10 @@
     let
       # Keep the authenticated source lazy and out of the public lock graph.
       inputs = publicInputs // { mysecrets = (import ./migration/artifacts.nix).privateInput; };
+      isolation = import ./checks/symphony.nix {
+        inherit (nixpkgs) lib;
+        configurations = inputs.self.nixosConfigurations;
+      };
       # Share non-secret host metadata with the offline planner and Make.
       hosts = builtins.fromJSON (builtins.readFile ./inventory/hosts.json);
       mkHost = hostname: {
@@ -122,6 +126,8 @@
         inherit hosts;
         baseline = builtins.fromJSON (builtins.readFile ./migration/baseline.json);
       };
+      lib.symphonyChecks = isolation.verified;
+      nixosModules.symphony = import ./modules/symphony;
       nixosConfigurations = builtins.mapAttrs mkHost hosts;
       lib.hostChecks = builtins.mapAttrs (name: spec: import ./checks/hosts.nix {
         inherit name spec;
@@ -148,6 +154,14 @@
           };
         in {
           inherit (pkgs) gitleaks;
+          symphony = pkgs.callPackage ./modules/symphony/package.nix { };
+          symphony-tools = pkgs.buildEnv {
+            name = "symphony-test-tools";
+            paths = [ isolation.on.pkgs.codex ] ++ (with pkgs; [ bash bubblewrap coreutils git gnugrep ]);
+            pathsToLink = [ "/bin" ];
+          };
+          symphony-units = isolation.units;
+          desktop-with-symphony = isolation.on.config.system.build.toplevel;
           configured-emacs = import ./config/emacs/package.nix { inherit pkgs; };
           relay-tools = pkgs.buildEnv {
             name = "relay-tools";

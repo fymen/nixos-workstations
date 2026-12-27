@@ -33,6 +33,15 @@ make parity SOURCE=../play-with-nixOS
 
 =compare= 验证旧提交。=parity= 还对照新系统实际求值结果。=cost= 是离线预览，未缓存时包含其他历史工作量，不代表新增编译。=make scan-secrets= 需要 gitleaks。完整工具环境可用 =nix develop --no-update-lock-file= 进入。详情见 [[file:docs/decisions/0002-local-candidates.org][本地验证和移交条件]]。
 
+* 工作站开发与人工审查
+
+[[file:docs/decisions/0004-native-symphony.org][Symphony]] 仅在 desktop 可选，默认关闭。工作站仓的审查和合并由 Oscar 本人完成，合并不会触发部署。
+
+- 在本人创建的公开 Issue 中说明目标、验收和允许自动交付的文件，最后添加 =symphony:ready= 。默认仅允许 =README.org= 。移除标签可暂停，修改需求后需重新挂标。不要提交私人数据。
+- 服务获批并单独启用后，官方 GitHub Tracker 和 Codex App Server 按 [[file:WORKFLOW.md][工作流]] 开发、自审和验证。受限 Developer 创建或更新同一份草稿。返工在原 PR 留反馈，再摘标、挂标。完成后请摘标。
+- 人工核实差异和 Actions，转为待审后由本人正式 Approve 并手动合并。出现绕过提示时停止。
+- =make unit= 包含离线交付测试。=make symphony-native= 断网验证官方程序与沙箱。=make symphony-isolation= 验证开关、历史派生和业务隔离。构建服务包与实际安装须分别授权。
+
 * 公开版与本机边界
 
 =flake.nix= 仅在求值需要时从原仓固定快照的锁文件取得同一份私有输入记录。公开锁文件不包含此输入的地址或版本。工作站公开检查禁止 SSH，仅检查清单、语法、测试和凭证模式。完整系统派生与信任摘要留在已具备锁定输入的本机核验。

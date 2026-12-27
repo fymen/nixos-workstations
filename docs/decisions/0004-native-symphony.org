@@ -1,0 +1,36 @@
+#+title: ADR 0004 · 工作站使用原生 Symphony
+#+language: zh-CN
+
+* 决定
+
+2026-12-27。仅 desktop 可选，默认关闭，laptop 不导入。[[file:../../modules/symphony/default.nix][NixOS 模块]]直接运行[[https://github.com/openai/symphony/blob/1c0fb6c8e8ef9031a2c861e62af5f9e66cee39cb/elixir/README.md#github-issues-adapter][官方 Symphony 0.0.3]]。GitHub Tracker 负责轮询、筛选、调度、工作区和重试。[[file:../../WORKFLOW.md][WORKFLOW.md]] 启动 =codex app-server= ，限制单并发、一个回合、15 分钟，工作区写入，命令网络关闭。使用 ChatGPT 订阅，不回退到 API 密钥。未启用第二个模型审查器。
+
+该版本的[[https://github.com/openai/symphony/blob/1c0fb6c8e8ef9031a2c861e62af5f9e66cee39cb/elixir/lib/symphony_elixir/workflow.ex][工作流解析器]]按字节处理换行，会误拆含 0x85 的 UTF-8 字符。工作流保持 ASCII，中文要求放在 Issue 和 Skills。Codex 0.177.3 使用 =on-request= ，不自动批准额外操作。升级须重测真实线程、工作流加载与沙箱。
+
+* 工单与交付
+
+1. 只处理 Oscar 本人新建的公开 Issue。按模板写明目标、验收和可自动交付的文件，最后由 Oscar 本人加 =symphony:ready= 。#2 仅观察。编辑、改标题、重开或改变标签后须本人重新挂标。移除标签可撤销后续交付，不能撤回已经完成的推送。
+2. [[file:../../modules/symphony/task.sh][启动钩子]]核对仓库、作者、最后编辑、操作者和启用时间。以加标事件 ID 占用持久目录。一次挂标最多执行一次模型回合，失败后保留现场。上游可能重复调度仍有标签的 Issue，结束后请摘标。任务目录必须是专用空目录，不能复用个人检出。
+3. [[file:../../.agents/skills/workstation-change/SKILL.md][开发 Skill]] 使用原生 =github_api= 读取工单与反馈，按现有 Makefile 开发、自审并记录 =.local/handoff.org= 。首次从最新 master 开发。返工沿用同一开放草稿，在原 PR 留下反馈后摘标再挂标。分支落后时先另行授权 Developer 跟进主线，重新验证。
+4. 自动交付只接受本人在“允许自动交付的文件”逐行列出且已安装清单允许的文件。默认仅 =README.org= 。[[file:../../.agents/skills/workstation-delivery/SKILL.md][交付 Skill]] 在同一回合末尾运行 =workstation-submit --draft= ，执行 CI、影响分析和相关主机验证，再冻结差异摘要。退出钩子只在请求和内容匹配时转交。失败也会执行退出钩子，不能以此判定成功。
+5. 独立 Developer 在干净检出复查授权、最新主线、分支、变更范围和唯一草稿。断网且不带凭证复验 =make ci= 后提交并推送到 =codex/gh-N= ，创建或更新一份无部署 Draft PR。核对 =handoff/GH-N/事件ID/tree/.local/draft.receipt= 、远端提交和 Actions。回执缺失先人工对账，只能在父提交、事件和完整差异匹配时恢复，不强推、不重复开单。
+
+* 身份与运行条件
+
+- 受信安装必须来自本人审查并合并的版本。工作流、Skills、Makefile 和协作入口按已安装摘要核对。任务分支不能替换执行策略。工作站不导入旧三角色服务，原文件只用于 =make parity= 的历史对照，原系统继续提供共享入口。
+- =ws-symphony-tracker.service= 单独加载加密的 Maintainer 凭证。该工作站 Developer 能读取单条 Issue，但没有列表权限。Tracker 只取得本仓 Issues、PR 和元数据读取权。[[https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app][安装令牌]]有效一小时。每 30 分钟原子替换私有运行目录中的工作流副本，原生 WorkflowStore 热加载，旧令牌保留 20 分钟供已有回合使用。不得复制运行副本或将它写入 Git、Nix store 和日志。
+- =symphony.service= 没有 App 私钥，使用独立状态目录和独立 ChatGPT 登录。只有套接字激活的 Developer 读取加密的 Developer 凭证，限单仓内容和 PR 写入。它不读取订阅登录。不得借助个人凭证、Reviewer、Maintainer 写入。两种授权独立校验并撤销。
+- 只有外部授权后才能创建 =/var/lib/ws-symphony-authorized-after= ，须由 root 持有、权限 0644，单行 UTC 时间如 =2026-12-27T00:00:00Z= 。仅接受严格晚于实际启用时间的挂标事件。首次上线不要沿用示例时间，重启不能重置已消费记录。缺少标记时各单元跳过，缺少独立登录或有效令牌时不开工。
+
+* 验证与回退
+
+- =make ci= 包含本地真实 Git、授权范围、去重、恢复和凭证扫描。=make symphony-native= 断网运行固定的官方发布版并创建真实 App Server 线程，不发起模型请求。=make symphony-isolation= 对照 desktop 开关、历史派生、其他服务与 laptop。真实凭证、激活和生产任务另行验收。
+- =.#desktop-with-symphony= 仅供离线构建。=.#symphony-units= 从同一 NixOS 配置生成四个独立单元，供批准后分阶段加载。需配套独立组和登录、受保护的启用时间及加密凭证。合并 PR 不会安装或激活它们。未核对共享身份入口前不得切换整机配置。
+- 回退先停止新接单并核对在途草稿和回执，再停本服务、只读签发和草稿套接字。保留状态、原仓及原系统代。不要改原运行器、服务器或 Comin 来源。严禁重启、双写和自动部署。
+
+* 审查与实测
+
+[[https://github.com/fymen/nixos-workstations/pull/8][#8]] 合入 =* @fymen= 后移除了旧 =agent-review= 。[[https://github.com/fymen/nixos-workstations/rules/30529383][主线审查规则]]不设豁免，严格跟进主线，要求 Actions 的 =checks= 、讨论解决、本人作为代码所有者正式批准和最近推送复审。新提交使旧批准失效。[[https://github.com/fymen/nixos-workstations/rules/30609950][主线更新规则]]单独限制更新者，仅对本人豁免该项。机器人不能更新主线。本人创建 PR 时不能自批，需另行授权独立提交者交付。只允许本人正常手动合并，遇到 bypass 提示立即停止。
+
+- [[https://github.com/fymen/nixos-workstations/issues/4][#4]] 完成原草稿返工。Developer 跟进主线后，[[https://github.com/fymen/nixos-workstations/actions/runs/52070268693/job/161003253336][Actions]]、[[https://github.com/fymen/nixos-workstations/pull/5#pullrequestreview-6519730047][本人批准]]和手动合并通过，规则记录 6118628568。
+- [[https://github.com/fymen/nixos-workstations/issues/6][#6]] 从本人挂标到新建草稿一次完成。#5 合并后 Developer 更新 #7，[[https://github.com/fymen/nixos-workstations/actions/runs/52070547917/job/161004148786][Actions]]、[[https://github.com/fymen/nixos-workstations/pull/7#pullrequestreview-6519741319][本人批准]]和手动合并通过，规则记录 6118656849。两次均未绕过审查。在临时进程中，两枚受限读取令牌先后签发、交叠并撤销，#4 和 #6 的旧触发均未通过启用时间检查。常驻运行须独立验证。

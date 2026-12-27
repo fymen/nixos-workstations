@@ -30,6 +30,16 @@ def validate(host, spec, before, after, expected):
         raise ValueError(f"{host} assertion set differs")
     if hashlib.sha256(before["drv"].encode()).hexdigest() != expected["drvSha256"]:
         raise ValueError(f"{host} unverified starting point")
+    if host == "desktop":
+        flags = json.loads(verify.run("nix", "eval", "--offline", "--no-update-lock-file",
+                                      "--option", "allow-import-from-derivation", "false",
+                                      "--json", ".#lib.symphonyChecks", timeout=540))
+        required = {"originalDesktop", "noOldAgents", "optional", "otherServicesUnchanged", "oneWay",
+                    "laptopNoImport", "laptopBootOnly", "noSecrets", "draftIsolation", "trackerIsolation", "sandbox"}
+        if set(flags) != required or not all(v is True for v in flags.values()) or before["drv"] == after["drv"]:
+            raise ValueError("unexpected workstation module change")
+        print(host, "original derivation restored with historical identities, optional service isolated")
+        return
     if before["drv"] == after["drv"]:
         print(host, "identical")
         return

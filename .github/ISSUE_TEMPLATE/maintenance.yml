@@ -1,12 +1,12 @@
 name: 提交维护需求
-description: 描述目标、涉及的主机和验收条件，供每日维护任务评估。
+description: 描述目标、涉及的主机和验收条件，供工作站维护使用。
 body:
   - type: markdown
     attributes:
       value: |
         请勿填写密钥、节点链接、私人文件或未经脱敏的日志。
-        仅需方案选 `task:plan`，低风险开发选 `task:implement`。批准当前具体改动时再加 `auth:approved`。暂停用 `control:paused`。当前仅本地验证。
-        表单本身不会授权修改。更改标题或正文后，请重新添加对应标签。
+        需要本地开发时，由 Oscar 在本人 Issue 上最后添加 `symphony:ready`。移除标签暂停，编辑后需重新挂标。
+        仅本人列出的文件与已安装的允许清单同时覆盖的差异可请求草稿。合并、部署及治理修改需另行授权。
   - type: textarea
     id: goal
     attributes:
@@ -30,6 +30,12 @@ body:
       label: 怎样算完成
       placeholder: 例如所有链接可访问，本项目主机的系统配置保持不变。
   - type: textarea
+    id: draft_files
+    attributes:
+      label: 允许自动交付的文件
+      description: 需要 Developer 提交、推送并创建或更新无部署草稿时，每行填写一个明确授权的仓库相对路径。留空仅在本地开发。默认安装范围仅含 README.org。
+      placeholder: README.org
+  - type: textarea
     id: constraints
     attributes:
       label: 限制和补充
@@ -37,5 +43,5 @@ body:
   - type: markdown
     attributes:
       value: |
-        保留 priority:high 给紧急工作。正式移交前，此仓库不会自动处理请求。
+        当前服务默认关闭。已有草稿时，请在原 PR 留下返工意见，避免创建重复任务。
         主机标签和表单不能扩大权限。
