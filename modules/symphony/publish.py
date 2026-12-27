@@ -1,35 +1,67 @@
-"""One systemd socket request, one approved workstation branch, draft only."""
+"""One systemd socket request, one Workpad or one workstation draft."""
 import base64
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from scope import check_paths, validate
+from scope import check_paths, public_workpad, validate
 from identity import API, REPO, api, installation, need, run
 
-BOT = "fymen-symphony-developer[bot]"
+BOT = "fymen-workstation-developer[bot]"
+BOT_ID = 374273994
 LIMIT = 256 * 1024
 
 
-def files_allowed(body):
-    # Only the owner's exact form field may narrow the installed policy.
-    heading = "允许自动交付的文件"
-    text = "\n" + body.replace("\r", "") + "\n"
-    need(body.strip(), "empty task")
-    if heading not in text:
-        return None
-    parts = text.split("\n### " + heading + "\n")
-    need(len(parts) == 2 and text.count(heading) == 1, "ambiguous delivery scope")
-    field = parts[1].split("\n### ", 1)[0].strip()
-    if field in ("", "_No response_"):
-        return None
-    paths = set(field.splitlines())
-    check_paths(paths)
-    return paths
+def workpad(req, token, authorize):
+    text, n = req["text"], req["number"]
+    need(req["head"] == req["base"], "research baseline")
+    public_workpad(text)
+    run("gitleaks", "stdin", "--redact=100", "--no-banner", "--ignore-gitleaks-allow", data=text.encode())
+    issue = API + f"/issues/{n}"
+    pin = Path(os.environ["STATE_DIRECTORY"]) / str(n)
+
+    def lookup():
+        info = api(token, issue)
+        need("pull_request" not in info and info["number"] == n, "ordinary issue")
+        total = info["comments"]
+        need(0 <= total <= 1000, "comment count")
+        rows = [row for page in range(1, max(1, (total + 99)//100) + 1)
+                for row in api(token, issue + f"/comments?per_page=100&page={page}")]
+        need(len({row["id"] for row in rows}) == len(rows) == total, "incomplete comments")
+        own = [row for row in rows if row["user"]["id"] == BOT_ID]
+        if not own:
+            return None
+        row, = own
+        need(row["user"]["login"] == BOT and row["issue_url"] == "https://api.github.com" + issue
+             and row["html_url"] == f"https://github.com/{REPO}/issues/{n}#issuecomment-{row['id']}"
+             and row["body"].startswith("## Codex Workpad\n"), "comment identity")
+        return row
+
+    row = lookup()
+    if pin.exists():
+        need(row and pin.read_text() in ("", str(row["id"])), "missing or replaced workpad")
+    authorize()
+    try:
+        if row is None:
+            # Never blindly POST again if the response is lost.
+            pin.touch(mode=0o600, exist_ok=False)
+            row = api(token, issue + "/comments", dict(body=text), "POST")
+        elif row["body"] != text:
+            api(token, API + f"/issues/comments/{row['id']}", dict(body=text), "PATCH")
+    except (subprocess.SubprocessError, json.JSONDecodeError):
+        pass  # Only the independent readback below can confirm the write.
+    saved = lookup()
+    need(saved and (row is None or saved["id"] == row["id"]) and saved["body"] == text,
+         "workpad readback")
+    pin.write_text(str(saved["id"]))
+    return dict(event=req["event"], draft=False, comment=saved["id"], url=saved["html_url"],
+                sha256=hashlib.sha256(text.encode()).hexdigest())
 
 
 def git(*args, **env):
@@ -75,14 +107,19 @@ def deliver(req, token):
         current = json.loads(run("bash", os.environ["SYMPHONY_HOOK"], "scope", str(number), GITHUB_TOKEN=token))
         master = api(token, API + "/branches/master")
         need(current["event"] == event and master["protected"] and master["commit"]["sha"] == base, "stale task")
-        return files_allowed(current["body"])
+        need(req["kind"] == current["kind"], "delivery mode")
+        return current["files"]
+
+    if req["kind"] == "workpad":
+        authorized()
+        return workpad(req, token, authorized)
 
     def existing(sha):
         rows = api(token, pulls)
         if not rows:
             return None
         pr, = rows
-        need(pr["state"] == "open" and pr["draft"] and pr["user"]["id"] == 373689887 and
+        need(pr["state"] == "open" and pr["draft"] and pr["user"]["id"] == BOT_ID and
              pr["head"]["repo"]["id"] == 1511535466 and pr["head"]["ref"] == branch and
              pr["head"]["sha"] == sha and pr["base"]["ref"] == "master" and pr["base"]["sha"] == base
              and not pr.get("auto_merge"), "not the unique Developer draft")
@@ -103,7 +140,7 @@ def deliver(req, token):
     need(authorized() == allowed and existing(remote) == draft and remote_head() == remote, "changed during checks")
     sha = remote
     if not remote or remote == head:
-        git("-c", "user.name=" + BOT, "-c", "user.email=373689887+" + BOT + "@users.noreply.github.com",
+        git("-c", "user.name=" + BOT, "-c", f"user.email={BOT_ID}+{BOT}@users.noreply.github.com",
             "commit", "-qm", f"Workstation request #{number}", "-m", f"Symphony-Event: {event}\nAgent-Deployment: disabled")
         sha = git("rev-parse", "HEAD")
         header = base64.b64encode(("x-access-token:" + token).encode()).decode()
@@ -125,7 +162,10 @@ def main():
     need(type(req["number"]) is int and 0 < req["number"] < 2**31 and req["number"] != 2, "issue")
     need(all(re.fullmatch("[0-9a-f]{40}", req[k]) for k in ("head","base"))
          and re.fullmatch("[A-Za-z0-9_%-]{1,160}", req["event"]), "version")
-    with tempfile.TemporaryDirectory() as directory, installation("developer") as token:
+    research = req["kind"] == "workpad"
+    need(req["kind"] in ("draft", "workpad") and set(req) ==
+         {"number", "event", "kind", "base", "head", "text" if research else "files"}, "request")
+    with tempfile.TemporaryDirectory() as directory, installation("developer", workpad=research) as token:
         os.chdir(directory)
         result = deliver(req, token)
     print(json.dumps(result))
@@ -136,5 +176,5 @@ if __name__ == "__main__":
         main()
     except Exception as e:
         # Never log subprocess arguments, bodies or credentials.
-        print("Draft not confirmed", type(e).__name__, file=sys.stderr)
+        print("Delivery not confirmed", type(e).__name__, file=sys.stderr)
         sys.exit(1)

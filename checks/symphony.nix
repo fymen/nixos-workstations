@@ -58,9 +58,11 @@ let
       && lib.elem "ws-symphony-tracker.service" unit.wants;
     draftIsolation = publisher.serviceConfig.DynamicUser
       && publisher.serviceConfig.User != unit.serviceConfig.User
+      && publisher.serviceConfig.StateDirectory == "ws-symphony-workpads"
+      && publisher.serviceConfig.StateDirectoryMode == "0700"
       && publisher.serviceConfig.StandardInput == "socket"
       && publisher.serviceConfig.StandardOutput == "socket"
-      && publisher.serviceConfig.LoadCredentialEncrypted == "symphony-developer:/etc/credstore.encrypted/symphony-developer.cred"
+      && publisher.serviceConfig.LoadCredentialEncrypted == "symphony-workstation-developer:/etc/credstore.encrypted/symphony-workstation-developer.cred"
       && !(unit.serviceConfig ? LoadCredentialEncrypted)
       && !(publisher.serviceConfig ? EnvironmentFile)
       && socket.socketConfig.Accept && socket.socketConfig.SocketMode == "0660"

@@ -29,7 +29,7 @@ make compare SOURCE=../play-with-nixOS
 make parity SOURCE=../play-with-nixOS
 #+end_src
 
-=make impact= 检查已暂存、未暂存和未被忽略的未跟踪文件，列出受影响的主机和建议运行的检查。上面的离线 CI 命令需要预先缓存依赖，涵盖清单检查、语法检查、单元测试和凭证扫描。
+=make impact= 检查已暂存、未暂存和未被忽略的未跟踪文件，列出受影响的主机和建议运行的检查。返工时使用 =make impact IMPACT_BASE=origin/master= ，覆盖草稿中已经提交的修改。上面的离线 CI 命令需要预先缓存依赖，涵盖清单检查、语法检查、单元测试和凭证扫描。
 
 =compare= 验证旧提交。=parity= 还对照新系统实际求值结果。=cost= 是离线预览，未缓存时包含其他历史工作量，不代表新增编译。=make scan-secrets= 需要 gitleaks。完整工具环境可用 =nix develop --no-update-lock-file= 进入。详情见 [[file:docs/decisions/0002-local-candidates.org][本地验证和移交条件]]。
 
@@ -37,13 +37,18 @@ make parity SOURCE=../play-with-nixOS
 
 [[file:docs/decisions/0004-native-symphony.org][Symphony]] 仅在 desktop 可选，默认关闭。工作站仓的审查和合并由 Oscar 本人完成，合并不会触发部署。
 
-- 在本人创建的公开 Issue 中说明目标与验收条件，最后亲自添加 =symphony:ready= 。移除标签可暂停，修改需求后须重新挂标。不要提交私人数据。
-- 默认允许修改 =config/= 、 =hosts/= 、 =system/= 和 =modules/= 下的普通 =.nix= 配置，敏感路径见[[file:modules/symphony/scope.py][安装策略]]。无需逐类注册配置项。控制代码、CI、密钥、主机入口和发布配置仍须单独处理。
-- “允许自动交付的文件”留空采用默认范围。若填写，每行一个相对路径，整份草稿只能改列出的文件。=README.org= 需明确列出。列出受保护文件也不会获得授权。
-- 服务获批并单独启用后，官方 GitHub Tracker 和 Codex App Server 按 [[file:WORKFLOW.md][工作流]] 开发、自审和验证。受限 Developer 创建或更新同一份草稿。完成后请摘标。
-- 返工须沿用同一份仍开放的 Draft PR。请在原 PR 留下反馈。若开发分支落后于 =master= ，须先另行授权 Developer 跟进主线并重新验证。确认分支已跟上主线后，由本人在原 Issue 上摘掉再重新挂上 =symphony:ready= 标签，触发返工。
-- 自动化止于 Draft PR。先核实完整差异和 Actions，再在受信本机对相同版本按受影响主机执行 =make verify= 和 =make cost= ，复核服务隔离。仅本人转待审、正式 Approve 并手动合并。遇到绕过提示时停止。
-- =make unit= 包含离线交付测试。=make symphony-native= 断网验证官方程序与沙箱。=make symphony-isolation= 验证当前配置的服务开关和业务隔离。初始迁移的历史派生对照保留在 =make parity= 。构建服务包与实际安装须分别授权。
+按[[file:.github/ISSUE_TEMPLATE/maintenance.yml][维护模板]]写明目标和验收条件，选择一种交付方式。不要提交私人数据。由 Oscar 本人在自己创建的公开 Issue 上最后添加 =symphony:ready= 。一次挂标最多运行一个模型回合。摘标可暂停，修改工单后需重新挂标。交付方式缺失、重复或未知时不会自动交付。
+
+- *仅调研，回传 Workpad* 。请将文件清单留空。调研不改配置，在原 Issue 创建或更新一条以 =## Codex Workpad= 开头的公开评论，列出结论、证据与未验证项。
+- *配置开发，允许草稿* 。默认允许 =config/= 、 =hosts/= 、 =system/= 和 =modules/= 下的普通 =.nix= 配置。“允许自动交付的文件”若填写，每行一个相对路径，整份草稿只能改列出的文件。=README.org= 须明确列出。[[file:modules/symphony/scope.py][敏感路径]]始终受保护。控制代码、CI、密钥、主机入口和发布配置须单独处理。
+
+官方 GitHub Tracker 和 Codex App Server 按[[file:WORKFLOW.md][工作流]]处理任务。仅隔离的 =fymen-workstation-developer[bot]= 写入结果。请确认评论或唯一的 Draft PR 后摘标。服务不会自行改标签、关单或部署。
+
+返工请在原草稿留反馈。若开发分支落后于 =master= ，先另行授权 Developer 跟进主线并重新验证。确认分支已跟上后，由本人在原 Issue 上摘标再挂标。旧 App 的 [[https://github.com/fymen/nixos-workstations/pull/17][#17]] 保持原样，新 App 不接手。
+
+仅 Oscar 本人转待审、正式 Approve 并手动合并。先核实完整差异和 Actions，再在受信本机对相同版本逐台执行 =make verify= 和 =make cost= ，复核服务隔离。遇到绕过提示时停止。
+
+=make unit= 包含离线交付测试。=make symphony-native= 断网验证官方程序与沙箱。=make symphony-isolation= 验证当前配置的服务开关和业务隔离。初始迁移的历史派生对照保留在 =make parity= 。构建服务包与实际安装须分别授权。
 
 * 公开版与本机边界
 

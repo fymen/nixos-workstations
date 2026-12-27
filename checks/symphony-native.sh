@@ -32,10 +32,8 @@ timeout 100 bwrap --unshare-all --new-session --die-with-parent --clearenv "${mo
       unset GITHUB_TOKEN
       actual=$(realpath -e "$HOME")
       test "$actual" = /var/lib/private/ws-symphony-native
-      for skill in workstation-change workstation-delivery; do
-        file="$HOME/.agents/skills/$skill/SKILL.md"
-        test -r "$file" && test ! -w "$file" || exit 1
-      done
+      file="$HOME/.agents/skills/workstation-change/SKILL.md"
+      test -r "$file" && test ! -w "$file" || exit 1
       mkdir -p "$HOME"/{.codex/{sessions,archived_sessions,log},handoff,logs,work/GH-91} /run/ws-symphony-tracker
       cd "$SYMPHONY_WORKSPACES/GH-91"
       cp /AGENTS.md .

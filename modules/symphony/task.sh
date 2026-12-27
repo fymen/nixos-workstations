@@ -34,7 +34,8 @@ request() {
       | select(.__typename == "LabeledEvent" and .actor.databaseId == 15723862
                and .label.name == "symphony:ready" and (.createdAt | fromdateiso8601) > ($since | fromdateiso8601)
                and ($edit == null or $edit < .createdAt))
-      | .id | select(type == "string" and length > 0) | {event: @uri, body: $body}'
+      | .id | select(type == "string" and length > 0) | {event: @uri, body: $body}' |
+    python3 -IB "$(dirname "${BASH_SOURCE[0]}")/scope.py" task
 }
 
 if [[ ${BASH_SOURCE[0]} == "$0" && ${1:-} == scope ]]; then request "$2"; exit; fi
@@ -46,11 +47,19 @@ out=$STATE_DIRECTORY/handoff/$ticket
 marker=.git/symphony-event
 
 # One directory per GitHub label event, retained across service restarts.
-prepare() {
-  local event=$1 branch=codex/gh-$number
-  [[ $event =~ ^[A-Za-z0-9_%-]+$ && ! -e "$out/$event" && ! -e .git ]] || exit 1
+prepare() (
+  local event=$1 mode=$2 branch=codex/gh-$number work=$PWD stage
+  shopt -s dotglob nullglob
+  local entries=(*)
+  [[ $event =~ ^[A-Za-z0-9_%-]+$ && ! -e "$out/$event" && ${#entries[@]} == 0 ]] || exit 1
+  # Only a verified checkout may replace the empty directory owned by Symphony.
+  mkdir -p "$out"
+  stage=$(mktemp -d "$out/.checkout-XXXXXXXX")
+  trap 'rm -rf -- "$stage"' EXIT
+  cd "$stage"
   git clone --quiet --no-tags --branch master https://github.com/fymen/nixos-workstations.git .
   if git show-ref --quiet --verify "refs/remotes/origin/$branch"; then
+    [[ $mode == draft ]]
     git merge-base --is-ancestor origin/master "origin/$branch"
     git switch --quiet --track "origin/$branch"
     python3 -IB "$(dirname "${BASH_SOURCE[0]}")/scope.py"
@@ -60,10 +69,15 @@ prepare() {
   # The installed workflow and policy, never a PR's replacement, govern the run.
   sha256sum --quiet -c "${SYMPHONY_POLICY:?}"
   [[ ! -e .codex && ! -L .codex ]]
-  mkdir -p "$out"
-  mkdir "$out/$event"
   printf '%s\n' "$event" > "$marker"
-}
+  printf '%s\n' "$mode" > .git/symphony-mode
+  mkdir "$out/$event"
+  if ! mv -T -- "$stage" "$work"; then
+    rmdir -- "$out/$event"  # Only the empty claim made here, before a turn can start.
+    exit 1
+  fi
+  trap - EXIT
+)
 
 # after_run also runs on failure. Preserve the checkout, never publish it.
 save() {
@@ -79,14 +93,14 @@ save() {
 [[ ${BASH_SOURCE[0]} == "$0" ]] || return 0
 case "${1:-}" in
   prepare)
-    event=$(request "$number" | jq -er .event)
+    task=$(request "$number")
     unset GITHUB_TOKEN
-    prepare "$event"
+    prepare "$(jq -er .event <<<"$task")" "$(jq -er .kind <<<"$task")"
     ;;
   finish)
     unset GITHUB_TOKEN saved
     save
-    if [[ -n ${saved:-} && -f "$saved/.local/draft.request" ]]; then
+    if [[ -n ${saved:-} && -f "$saved/.local/delivery.request" ]]; then
       cd "$saved"
       workstation-submit --forward "$number"
     fi
