@@ -14,6 +14,8 @@
 * 本地验证
 先准备 Git、Nix 和锁定依赖。仓库根目录提供以下入口。
 
+用 =make -s report= 查看 JSON 格式的离线迁移报告。=commit= 是基线提交，=names= 列出主机，=mode= 表示迁移模式，=deploymentEnabled= 表示是否启用部署。
+
 #+begin_src sh
 make inspect
 make impact
