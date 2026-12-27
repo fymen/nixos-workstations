@@ -4,6 +4,7 @@ let
   symphony = pkgs.callPackage ./package.nix { };
   home = "/var/lib/ws-symphony-native";
   tracker = "ws-symphony-tracker";
+  runtime = "ws-symphony-runtime";
   workflow = "/run/${tracker}/WORKFLOW.md";
   since = "/var/lib/ws-symphony-authorized-after";
   policy = pkgs.writeText "workstation-policy.sha256" (lib.concatMapStrings (file:
@@ -139,6 +140,8 @@ in
       path = tools ++ [ pkgs.codex submit ];
       environment = {
         HOME = home;
+        # Burrito executes its extracted release. Persistent state may be mounted noexec.
+        SYMPHONY_INSTALL_DIR = "/run/${runtime}";
         SYMPHONY_WORKFLOW = workflow;
         SYMPHONY_SINCE = since;
         SYMPHONY_POLICY = "${policy}";
@@ -164,6 +167,8 @@ in
         StandardOutput = "null";
         StandardError = "null";
         User = "ws-symphony";
+        RuntimeDirectory = runtime;
+        RuntimeDirectoryMode = "0700";
         StateDirectory = "ws-symphony-native";
         StateDirectoryMode = "0700";
         WorkingDirectory = home;

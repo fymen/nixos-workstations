@@ -35,7 +35,8 @@ def validate(host, spec, before, after, expected):
                                       "--option", "allow-import-from-derivation", "false",
                                       "--json", ".#lib.symphonyChecks", timeout=540))
         required = {"originalDesktop", "noOldAgents", "optional", "otherServicesUnchanged", "oneWay",
-                    "laptopNoImport", "laptopBootOnly", "noSecrets", "draftIsolation", "trackerIsolation", "sandbox"}
+                    "laptopNoImport", "laptopBootOnly", "noSecrets", "draftIsolation", "trackerIsolation",
+                    "sandbox", "releaseDirectory"}
         if set(flags) != required or not all(v is True for v in flags.values()) or before["drv"] == after["drv"]:
             raise ValueError("unexpected workstation module change")
         print(host, "original derivation restored with historical identities, optional service isolated")

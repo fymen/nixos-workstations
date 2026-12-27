@@ -44,6 +44,11 @@ let
       && unit.environment.SYMPHONY_SINCE == publisher.environment.SYMPHONY_SINCE
       && lib.length unit.serviceConfig.BindReadOnlyPaths == 3
       && lib.hasSuffix "-WORKFLOW.md" reader.environment.SYMPHONY_TEMPLATE;
+    releaseDirectory = unit.serviceConfig.RuntimeDirectory == "ws-symphony-runtime"
+      && unit.serviceConfig.RuntimeDirectoryMode == "0700"
+      && unit.environment.SYMPHONY_INSTALL_DIR == "/run/${unit.serviceConfig.RuntimeDirectory}"
+      && unit.serviceConfig.StateDirectory == "ws-symphony-native"
+      && unit.serviceConfig.StateDirectoryMode == "0700";
     trackerIsolation = reader.serviceConfig.DynamicUser && reader.serviceConfig.Type == "notify"
       && reader.serviceConfig.User != publisher.serviceConfig.User && reader.serviceConfig.User != unit.serviceConfig.User
       && reader.serviceConfig.LoadCredentialEncrypted == "symphony-maintainer:/etc/credstore.encrypted/symphony-maintainer.cred"
