@@ -39,6 +39,7 @@ true = String.valid?(prompt)
 {:ok, _} = Jason.encode(prompt)
 
 {:ok, workspace} = Workspace.create_for_issue(issue)
+true = File.regular?(Path.join(workspace, "AGENTS.md"))
 {:ok, session} = AppServer.start_session(workspace)
 try do
   true = is_binary(session.thread_id) and session.thread_id != ""
@@ -57,7 +58,7 @@ for event <- ["exit", "cleanup"] do
   {_, 0} = System.cmd("git", ["init", "-q", "-b", "codex/gh-91"], cd: dir)
   File.write!(Path.join(dir, ".git/symphony-event"), event <> "\n")
   File.write!(Path.join(dir, "new.org"), "unsent")
-  saved = Path.join(["/state/handoff", issue.identifier, event])
+  saved = Path.join([System.fetch_env!("STATE_DIRECTORY"), "handoff", issue.identifier, event])
   File.mkdir_p!(saved)
   if event == "exit", do: Workspace.run_after_run_hook(dir, issue), else: Workspace.remove_issue_workspaces(issue)
   false = File.exists?(dir)
