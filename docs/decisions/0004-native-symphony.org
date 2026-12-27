@@ -19,6 +19,7 @@
 
 - 受信安装必须来自本人审查并合并的版本。工作流、Skills、Makefile 和协作入口按已安装摘要核对。任务分支不能替换执行策略。工作站不导入旧三角色服务，原文件只用于 =make parity= 的历史对照，原系统继续提供共享入口。
 - =ws-symphony-tracker.service= 单独加载加密的 Maintainer 凭证。该工作站 Developer 能读取单条 Issue，但没有列表权限。Tracker 只取得本仓 Issues、PR 和元数据读取权。[[https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app][安装令牌]]有效一小时。每 30 分钟原子替换私有运行目录中的工作流副本，原生 WorkflowStore 热加载，旧令牌保留 20 分钟供已有回合使用。不得复制运行副本或将它写入 Git、Nix store 和日志。
+- 持久状态目录保留 =noexec= 。Burrito 默认向其中解包时，内核会拒绝执行 =erlexec= 。用 =SYMPHONY_INSTALL_DIR= 指定服务私有的 =/run/ws-symphony-runtime= （0700），停服时清除运行包，下次启动从固定发行版重新解包。Codex 沙箱禁止读取这个目录。登录、工作区和去重记录仍在原状态目录。
 - =symphony.service= 没有 App 私钥，使用独立状态目录和独立 ChatGPT 登录。只有套接字激活的 Developer 读取加密的 Developer 凭证，限单仓内容和 PR 写入。它不读取订阅登录。不得借助个人凭证、Reviewer、Maintainer 写入。两种授权独立校验并撤销。
 - 只有外部授权后才能创建 =/var/lib/ws-symphony-authorized-after= ，须由 root 持有、权限 0644，单行 UTC 时间如 =2026-12-27T00:00:00Z= 。仅接受严格晚于实际启用时间的挂标事件。首次上线不要沿用示例时间，重启不能重置已消费记录。缺少标记时各单元跳过，缺少独立登录或有效令牌时不开工。
 

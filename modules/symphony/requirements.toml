@@ -1,6 +1,7 @@
 [permissions.filesystem]
 deny_read = [
   "/run/ws-symphony-tracker",
+  "/run/ws-symphony-runtime",
   "/run/ws-symphony-draft.sock",
   "/var/lib/ws-symphony-native/.codex/auth.json",
   "/var/lib/ws-symphony-native/.codex/sessions",

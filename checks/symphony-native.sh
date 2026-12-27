@@ -18,6 +18,7 @@ timeout 100 bwrap --unshare-all --new-session --die-with-parent --clearenv "${mo
   --ro-bind "$PWD/WORKFLOW.md" /WORKFLOW.md --ro-bind "$PWD/checks/handshake.exs" /handshake.exs \
   --ro-bind "$PWD/modules/symphony/task.sh" /task.sh \
   --ro-bind "$PWD/modules/symphony/requirements.toml" /etc/codex/requirements.toml \
+  --perms 0700 --dir /run/ws-symphony-runtime --setenv SYMPHONY_INSTALL_DIR /run/ws-symphony-runtime \
   --setenv STATE_DIRECTORY /state --setenv SYMPHONY_HOOK /task.sh \
   --setenv HOME /state --setenv PATH "$symphony/bin:$tools/bin" --setenv LANG C.UTF-8 \
   --setenv GITHUB_TOKEN offline-placeholder --setenv SYMPHONY_WORKSPACES /state/work \
@@ -28,11 +29,11 @@ timeout 100 bwrap --unshare-all --new-session --die-with-parent --clearenv "${mo
       export HOME=/var/lib/ws-symphony-native
       mkdir -p "$HOME"/{.codex,handoff,logs,work/GH-91} /run/ws-symphony-tracker
       cd "$HOME/work/GH-91"
-      for f in "$HOME/.codex/auth.json" "$HOME/handoff/test" "$HOME/logs/test" /run/ws-symphony-tracker/WORKFLOW.md /run/ws-symphony-draft.sock; do
+      for f in "$HOME/.codex/auth.json" "$HOME/handoff/test" "$HOME/logs/test" /run/ws-symphony-runtime/test /run/ws-symphony-tracker/WORKFLOW.md /run/ws-symphony-draft.sock; do
         echo offline > "$f"
       done
       codex -c sandbox_mode=\"workspace-write\" sandbox -- bash -euc "
-        for f in \$HOME/.codex/auth.json \$HOME/handoff/test \$HOME/logs/test /run/ws-symphony-tracker/WORKFLOW.md /run/ws-symphony-draft.sock; do
+        for f in \$HOME/.codex/auth.json \$HOME/handoff/test \$HOME/logs/test /run/ws-symphony-runtime/test /run/ws-symphony-tracker/WORKFLOW.md /run/ws-symphony-draft.sock; do
           if cat \"\$f\" >/dev/null 2>&1; then exit 1; fi
         done
         touch README.org && test -r README.org"
@@ -52,10 +53,12 @@ timeout 100 bwrap --unshare-all --new-session --die-with-parent --clearenv "${mo
     echo "Official GitHub tracker reached the offline network boundary"
 
     # Use the bundled release modules. No second app-server protocol client.
-    roots=("$HOME"/.local/share/.burrito/symphony_*)
+    test ! -e "$HOME/.local/share/.burrito"
+    roots=("$SYMPHONY_INSTALL_DIR"/.burrito/symphony_*)
     bins=("${roots[0]}"/erts-*/bin)
     boot=("${roots[0]}"/releases/*/start_clean.boot)
     export ROOTDIR="${roots[0]}" BINDIR="${bins[0]}" PROGNAME=erl EMU=beam
+    test -x "$BINDIR/erlexec"
     exec "$BINDIR/erlexec" -noshell -boot "${boot[0]%.boot}" -boot_var RELEASE_LIB "$ROOTDIR/lib" \
       -s elixir start_cli -extra /handshake.exs
   '
