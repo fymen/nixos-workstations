@@ -38,7 +38,8 @@ make parity SOURCE=../play-with-nixOS
 [[file:docs/decisions/0004-native-symphony.org][Symphony]] 仅在 desktop 可选，默认关闭。工作站仓的审查和合并由 Oscar 本人完成，合并不会触发部署。
 
 - 在本人创建的公开 Issue 中说明目标、验收和允许自动交付的文件，最后添加 =symphony:ready= 。默认仅允许 =README.org= 。移除标签可暂停，修改需求后需重新挂标。不要提交私人数据。
-- 服务获批并单独启用后，官方 GitHub Tracker 和 Codex App Server 按 [[file:WORKFLOW.md][工作流]] 开发、自审和验证。受限 Developer 创建或更新同一份草稿。返工在原 PR 留反馈，再摘标、挂标。完成后请摘标。
+- 服务获批并单独启用后，官方 GitHub Tracker 和 Codex App Server 按 [[file:WORKFLOW.md][工作流]] 开发、自审和验证。受限 Developer 创建或更新同一份草稿。完成后请摘标。
+- 返工须沿用同一份仍开放的 Draft PR。请在原 PR 留下反馈。若开发分支落后于 =master= ，须先另行授权 Developer 跟进主线并重新验证。确认分支已跟上主线后，由本人在原 Issue 上摘掉再重新挂上 =symphony:ready= 标签，触发返工。
 - 人工核实差异和 Actions，转为待审后由本人正式 Approve 并手动合并。出现绕过提示时停止。
 - =make unit= 包含离线交付测试。=make symphony-native= 断网验证官方程序与沙箱。=make symphony-isolation= 验证开关、历史派生和业务隔离。构建服务包与实际安装须分别授权。
 
