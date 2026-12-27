@@ -43,6 +43,7 @@ let
       && !(unit.serviceConfig ? EnvironmentFile) && !(unit.serviceConfig ? LoadCredentialEncrypted)
       && unit.environment.SYMPHONY_SINCE == publisher.environment.SYMPHONY_SINCE
       && lib.length unit.serviceConfig.BindReadOnlyPaths == 3
+      && lib.any (lib.hasSuffix ":${unit.environment.HOME}/.agents/skills") unit.serviceConfig.BindReadOnlyPaths
       && lib.hasSuffix "-WORKFLOW.md" reader.environment.SYMPHONY_TEMPLATE;
     releaseDirectory = unit.serviceConfig.RuntimeDirectory == "ws-symphony-runtime"
       && unit.serviceConfig.RuntimeDirectoryMode == "0700"

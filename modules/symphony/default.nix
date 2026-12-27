@@ -25,6 +25,9 @@ let
   '';
   checkLogin = pkgs.writeShellScript "check-workstation-login" ''
     set -eo pipefail
+    # The sandbox rules must name the same files that Codex resolves.
+    test "$HOME" = "$STATE_DIRECTORY"
+    test "$(${pkgs.coreutils}/bin/realpath -e "$STATE_DIRECTORY")" = /var/lib/private/ws-symphony-native
     test -r ${workflow}
     ${pkgs.codex}/bin/codex login status 2>&1 | ${pkgs.gnugrep}/bin/grep -qi "Logged in using ChatGPT"
   '';
@@ -162,7 +165,7 @@ in
         BindReadOnlyPaths = [
           "${requirements}:/etc/codex"
           "${login}:${home}/.codex/config.toml"
-          "${../../.agents/skills}:${home}/.codex/skills"
+          "${../../.agents/skills}:${home}/.agents/skills"
         ];
         StandardOutput = "null";
         StandardError = "null";
