@@ -161,6 +161,7 @@
             pathsToLink = [ "/bin" ];
           };
           symphony-units = isolation.units;
+          symphony-rollback-units = isolation.rollbackUnits;
           desktop-with-symphony = isolation.on.config.system.build.toplevel;
           configured-emacs = import ./config/emacs/package.nix { inherit pkgs; };
           relay-tools = pkgs.buildEnv {

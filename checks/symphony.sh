@@ -34,6 +34,12 @@ checkout() (
   source "$hook"
   prepare "$1" draft
 )
+# A stale release must reject the checkout before claiming the event.
+printf 'incompatible\n' > "$origin/README.org"
+git -C "$origin" -c user.name=Test -c user.email=test@example.invalid commit -qam incompatible
+if (cd "$work" && bash -ec 'source "$1"; prepare first draft' -- "$hook") >/dev/null 2>&1; then exit 1; fi
+[[ ! -e "$work/.git" && ! -e "$saved/first" ]]
+git -C "$origin" -c user.name=Test -c user.email=test@example.invalid revert --no-edit HEAD >/dev/null
 checkout first
 [[ $(git -C "$work" branch --show-current) == codex/gh-91 ]]
 echo edited > "$work/README.org"

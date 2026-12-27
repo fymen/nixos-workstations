@@ -62,6 +62,12 @@ in
 {
   options.services.symphony.enable = lib.mkEnableOption "OpenAI Symphony for workstation Issues";
 
+  options.services.symphony.allowWorkpad = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Accept research Issues and allow the Developer to request an Issues write grant.";
+  };
+
   options.services.symphony.draftFiles = lib.mkOption {
     type = lib.types.nullOr (lib.types.listOf lib.types.str);
     default = null;
@@ -116,16 +122,18 @@ in
         SYMPHONY_POLICY = "${policy}";
         SYMPHONY_VERIFY = "${verify}";
         SYMPHONY_DRAFT_FILES = builtins.toJSON cfg.draftFiles;
+        SYMPHONY_WORKPAD = if cfg.allowWorkpad then "1" else "0";
         GIT_TERMINAL_PROMPT = "0";
         GIT_CONFIG_NOSYSTEM = "1";
         SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
         HOME = "/tmp";
       };
-      serviceConfig = isolation // {
-        ExecStart = "${pkgs.python3}/bin/python3 -IB ${./.}/publish.py";
-        User = "ws-sym-publish";
+      serviceConfig = isolation // lib.optionalAttrs cfg.allowWorkpad {
         StateDirectory = "ws-symphony-workpads";
         StateDirectoryMode = "0700";
+      } // {
+        ExecStart = "${pkgs.python3}/bin/python3 -IB ${./.}/publish.py";
+        User = "ws-sym-publish";
         StandardInput = "socket";
         StandardOutput = "socket";
         StandardError = "journal";
@@ -154,6 +162,7 @@ in
         SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
         SYMPHONY_WORKSPACES = "${home}/work";
         SYMPHONY_DRAFT_FILES = builtins.toJSON cfg.draftFiles;
+        SYMPHONY_WORKPAD = if cfg.allowWorkpad then "1" else "0";
         SYMPHONY_HOOK = "${./.}/task.sh";
         GIT_TERMINAL_PROMPT = "0";
         # Symphony starts hooks and Codex in login shells. Keep this unit's PATH.
