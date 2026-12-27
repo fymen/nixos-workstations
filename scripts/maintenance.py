@@ -59,7 +59,8 @@ def affected(path, hosts):
 
 
 def impact(hosts):
-    paths = set(git_paths("diff", "--no-renames", "--no-ext-diff", "--name-only", "HEAD"))
+    base = "origin/master" if os.getenv("IMPACT_BASE") == "origin/master" else "HEAD"
+    paths = set(git_paths("diff", "--no-renames", "--no-ext-diff", "--name-only", base))
     paths.update(git_paths("ls-files", "--others", "--exclude-standard"))
     return describe_changes(paths, hosts)
 

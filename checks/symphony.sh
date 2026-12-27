@@ -32,7 +32,7 @@ checkout() (
   cd "$work"
   # shellcheck source=modules/symphony/task.sh
   source "$hook"
-  prepare "$1"
+  prepare "$1" draft
 )
 checkout first
 [[ $(git -C "$work" branch --show-current) == codex/gh-91 ]]
@@ -48,6 +48,17 @@ if checkout first; then exit 1; fi
 (cd "$work" && bash "$hook" save)
 [[ ! -e "$work/.git" ]]
 git -C "$origin" branch codex/gh-91
+# An out-of-date draft must not strand a .git directory or consume a new event.
+git -C "$origin" -c user.name=Test -c user.email=test@example.invalid commit --allow-empty -qm advance
+if (cd "$work" && bash -ec 'source "$1"; prepare revision draft' -- "$hook"); then exit 1; fi
+[[ ! -e "$work/.git" && ! -e "$saved/revision" ]]
+git -C "$origin" switch -q codex/gh-91
+git -C "$origin" merge --ff-only -q master
+git -C "$origin" switch -q master
+echo keep > "$work/.unrelated"
+if (cd "$work" && bash -ec 'source "$1"; prepare revision draft' -- "$hook"); then exit 1; fi
+[[ $(cat "$work/.unrelated") == keep && ! -e "$saved/revision" ]]
+mv "$work/.unrelated" "$scratch/kept"
 checkout revision
 [[ $(git -C "$work" rev-parse --abbrev-ref '@{upstream}') == origin/codex/gh-91 ]]
 mkdir "$saved/revision/tree"

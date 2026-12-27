@@ -7,12 +7,13 @@ import os
 from pathlib import Path
 import subprocess
 import time
+import tempfile
 
 REPO = "fymen/nixos-workstations"
 API = "/repos/" + REPO
 APPS = {
     "maintainer": (6397827, dict(metadata="read", issues="read", pull_requests="read")),
-    "developer": (6397806, dict(metadata="read", contents="write", pull_requests="write")),
+    "developer": (6417896, dict(metadata="read", contents="write", pull_requests="write")),
 }
 
 
@@ -29,16 +30,23 @@ def run(*cmd, data=b"", **extra):
 def api(token, path, body=None, method="GET"):
     # Only fixed GitHub endpoints. Keep authorization off argv and out of logs.
     cmd = ["curl", "-qfsS", "--max-time", "25", "-X", method, "-H", "@-"]
-    if body is not None:
-        cmd += ["--json", json.dumps(body)]
-    raw = run(*cmd, "https://api.github.com" + path, data=f"Authorization: Bearer {token}\n".encode())
+    with tempfile.TemporaryDirectory() as directory:
+        if body is not None:
+            payload = Path(directory) / "body"
+            payload.write_text(json.dumps(body))
+            cmd += ["--json", "@" + str(payload)]
+        raw = run(*cmd, "https://api.github.com" + path, data=f"Authorization: Bearer {token}\n".encode())
     return json.loads(raw) if raw else None
 
 
 @contextmanager
-def installation(role):
+def installation(role, *, workpad=False):
     app_id, rights = APPS[role]
-    key = Path(os.environ["CREDENTIALS_DIRECTORY"]) / ("symphony-" + role)
+    name = "workstation-developer" if role == "developer" else role
+    if workpad:
+        need(role == "developer", "writer")
+        rights = dict(metadata="read", contents="read", issues="write")
+    key = Path(os.environ["CREDENTIALS_DIRECTORY"]) / ("symphony-" + name)
     need(os.getuid() != 0 and key.is_file(), "credential")
 
     def enc(data):
@@ -50,11 +58,13 @@ def installation(role):
                          capture_output=True, check=True, timeout=10).stdout
     jwt = (msg + b"." + enc(sig)).decode()
     app = api(jwt, "/app")
-    need(app["id"] == app_id and app["slug"] == "fymen-symphony-" + role
+    need(app["id"] == app_id and app["slug"] == ("fymen-workstation-developer" if role == "developer" else "fymen-symphony-maintainer")
          and app["owner"]["id"] == 15723862, "identity")
     inst = api(jwt, API + "/installation")
     need(inst["app_id"] == app_id and inst["account"]["id"] == 15723862 and not inst.get("suspended_at")
          and type(inst["id"]) is int, "installation")
+    if role == "developer":
+        need(inst["id"] == 198104795 and inst["repository_selection"] == "selected", "workstation installation")
     grant = api(jwt, f"/app/installations/{inst['id']}/access_tokens",
                 dict(repository_ids=[1511535466], permissions=rights), "POST")
     token = grant["token"]

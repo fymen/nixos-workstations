@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 # Keep control, secrets, boot, trust and network changes in manual review workflows.
 PROTECTED = (
@@ -46,5 +47,54 @@ def validate(base, extra=(), allowed=None):
     return changed
 
 
+def field(body, name, default=None):
+    text = "\n" + body.replace("\r", "") + "\n"
+    if name not in text:
+        return default
+    parts = text.split("\n### " + name + "\n")
+    if len(parts) != 2 or text.count(name) != 1:
+        raise ValueError("ambiguous issue field")
+    return parts[1].split("\n### ", 1)[0].strip()
+
+
+def files_allowed(body):
+    if not body.strip():
+        raise ValueError("empty issue")
+    value = field(body, "允许自动交付的文件")
+    if value in (None, "", "_No response_"):
+        return None
+    paths = set(value.splitlines())
+    check_paths(paths)
+    return paths
+
+
+def delivery(body):
+    mode = field(body, "交付方式")
+    allowed = files_allowed(body)
+    if mode == "仅调研，回传 Workpad" and allowed is None:
+        return "workpad", None
+    if mode == "配置开发，允许草稿":
+        return "draft", allowed
+    raise ValueError("explicit delivery mode required")
+
+
+def public_workpad(text):
+    # Public Markdown only. Never convert a private handoff or copy a transcript.
+    if not (text.startswith("## Codex Workpad\n") and text.removeprefix("## Codex Workpad\n").strip()
+            and len(text.encode()) <= 12 * 1024):
+        raise ValueError("workpad format")
+    if re.search(r"[@<>\\\x00-\x08\x0b-\x1f]|~/|/(?:Users|home|etc|run|var|tmp|nix|root|srv|opt)(?:/|\s|$)"
+                 r"|\.(?:ssh|codex|local|gnupg)/|\b(?:\d{1,3}\.){3}\d{1,3}\b|-----BEGIN ", text, re.I):
+        raise ValueError("non-public workpad")
+    plain = re.sub(r"https://github\.com/[\w.-]+/[\w.-]+(?:/[\w./+-]*)?(?:#[\w.-]+)?(?=[\s)]|$)", "", text)
+    if re.search(r"\w+:/{1,2}|//|\]\(\s*[^)\s]", plain):
+        raise ValueError("non-GitHub link")
+
+
 if __name__ == "__main__":
-    validate("origin/master")
+    if sys.argv[1:] == ["task"]:
+        request = json.load(sys.stdin)
+        kind, paths = delivery(request["body"])
+        print(json.dumps(dict(event=request["event"], kind=kind, files=sorted(paths) if paths else None)))
+    else:
+        validate("origin/master")

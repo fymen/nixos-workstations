@@ -5,8 +5,17 @@ body:
     attributes:
       value: |
         请勿填写密钥、节点链接、私人文件或未经脱敏的日志。
-        需要本地开发时，由 Oscar 在本人 Issue 上最后添加 `symphony:ready`。移除标签暂停，编辑后需重新挂标。
-        默认允许普通 NixOS 配置，敏感路径始终受保护。自动化止于无部署草稿。仅 Oscar 本人转待审、审查和手动合并。
+        由 Oscar 在自己的 Issue 上最后添加 `symphony:ready`。摘标暂停，编辑后需重新挂标。
+        调研结果会以一条公开评论回传。配置改动仅交付无部署草稿，由 Oscar 转待审、审查和手动合并。
+  - type: dropdown
+    id: delivery
+    attributes:
+      label: 交付方式
+      options:
+        - 仅调研，回传 Workpad
+        - 配置开发，允许草稿
+    validations:
+      required: true
   - type: textarea
     id: goal
     attributes:
@@ -33,7 +42,7 @@ body:
     id: draft_files
     attributes:
       label: 允许自动交付的文件
-      description: 可选。留空按默认配置范围处理。填写后只允许列出的文件，每行一个仓库相对路径，禁止通配符。README.org 须明确列出。
+      description: 仅调研时请留空。配置开发默认允许普通 NixOS 配置，敏感路径始终受保护。填写后仅允许列出的文件，每行一个仓库相对路径，禁止通配符。README.org 须明确列出。
       placeholder: config/waybar.nix
   - type: textarea
     id: constraints

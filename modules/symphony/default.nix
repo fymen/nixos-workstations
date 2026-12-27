@@ -11,7 +11,6 @@ let
     "${builtins.hashFile "sha256" (../../. + "/${file}")}  ${file}\n") [
       "WORKFLOW.md" "AGENTS.md" "Makefile"
       ".agents/skills/workstation-change/SKILL.md"
-      ".agents/skills/workstation-delivery/SKILL.md"
     ]);
   requirements = pkgs.writeTextDir "requirements.toml" (builtins.readFile ./requirements.toml);
   login = pkgs.writeText "codex-config.toml" ''
@@ -108,11 +107,11 @@ in
       };
     };
     systemd.services."${socket}@" = {
-      description = "Deliver an authorized workstation draft";
+      description = "Deliver an authorized workstation Workpad or draft";
       unitConfig.ConditionPathExists = since;
       path = tools ++ [ pkgs.openssl.bin ];
       environment = {
-        SYMPHONY_HOOK = "${./task.sh}";
+        SYMPHONY_HOOK = "${./.}/task.sh";
         SYMPHONY_SINCE = since;
         SYMPHONY_POLICY = "${policy}";
         SYMPHONY_VERIFY = "${verify}";
@@ -125,10 +124,12 @@ in
       serviceConfig = isolation // {
         ExecStart = "${pkgs.python3}/bin/python3 -IB ${./.}/publish.py";
         User = "ws-sym-publish";
+        StateDirectory = "ws-symphony-workpads";
+        StateDirectoryMode = "0700";
         StandardInput = "socket";
         StandardOutput = "socket";
         StandardError = "journal";
-        LoadCredentialEncrypted = "symphony-developer:/etc/credstore.encrypted/symphony-developer.cred";
+        LoadCredentialEncrypted = "symphony-workstation-developer:/etc/credstore.encrypted/symphony-workstation-developer.cred";
         InaccessiblePaths = [ "-/run/secrets" "-/run/user" "-/etc/credstore.encrypted" "-${home}" "-/run/${tracker}" ];
         RuntimeMaxSec = 510;
       };

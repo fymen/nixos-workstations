@@ -40,7 +40,7 @@ def serve():
                         peer.sendto(b"READY=1", os.environ["NOTIFY_SOCKET"].replace("@", "\0", 1))
                     notified = True
                 # A running App Server thread keeps its original tracker settings.
-                # Overlap for a 15-minute turn, then retire the previous grant.
+                # Grace period only. Active streams may outlast the silence timeout.
                 time.sleep(20 * 60)
                 previous.close()
                 previous = current.pop_all()
