@@ -9,7 +9,7 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "modules/symphony"))
 import submit
 import tracker
-from identity import APPS
+from identity import APPS, installation
 from publish import git, stage
 from scope import delivery, files_allowed, public_workpad
 
@@ -68,6 +68,23 @@ for path in protected:
 mode = "### 交付方式\n\n"
 research = mode + "仅调研，回传 Workpad"
 development = mode + "配置开发，允许草稿"
+# A research request must fail before checkout and before even looking for a key.
+def reject_workpad_grant():
+    try:
+        with installation("developer", workpad=True):
+            raise AssertionError("unexpected Issues grant")
+    except ValueError as error:
+        assert str(error) == "writer"
+
+
+os.environ.pop("SYMPHONY_WORKPAD", None)
+for setting in (None, "0", "unknown"):
+    if setting is not None:
+        os.environ["SYMPHONY_WORKPAD"] = setting
+    blocked(lambda: delivery(research))
+    reject_workpad_grant()
+    assert delivery(development + heading + ui) == ("draft", {ui})
+os.environ["SYMPHONY_WORKPAD"] = "1"
 assert delivery(research) == ("workpad", None)
 assert delivery(research + heading + "_No response_") == ("workpad", None)
 assert delivery(development) == ("draft", None)

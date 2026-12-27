@@ -44,7 +44,7 @@ def installation(role, *, workpad=False):
     app_id, rights = APPS[role]
     name = "workstation-developer" if role == "developer" else role
     if workpad:
-        need(role == "developer", "writer")
+        need(role == "developer" and os.environ.get("SYMPHONY_WORKPAD") == "1", "writer")
         rights = dict(metadata="read", contents="read", issues="write")
     key = Path(os.environ["CREDENTIALS_DIRECTORY"]) / ("symphony-" + name)
     need(os.getuid() != 0 and key.is_file(), "credential")

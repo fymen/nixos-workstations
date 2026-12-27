@@ -71,7 +71,7 @@ def files_allowed(body):
 def delivery(body):
     mode = field(body, "交付方式")
     allowed = files_allowed(body)
-    if mode == "仅调研，回传 Workpad" and allowed is None:
+    if mode == "仅调研，回传 Workpad" and allowed is None and os.environ.get("SYMPHONY_WORKPAD") == "1":
         return "workpad", None
     if mode == "配置开发，允许草稿":
         return "draft", allowed

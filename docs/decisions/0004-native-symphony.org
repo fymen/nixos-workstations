@@ -46,6 +46,27 @@
 - =.#desktop-with-symphony= 仅供离线构建。=.#symphony-units= 从同一 NixOS 配置生成四个独立单元，供批准后分阶段加载。需配套独立组和登录、受保护的启用时间及加密凭证。合并 PR 不会安装或激活它们。未核对共享身份入口前不得切换整机配置。
 - 回退先停止新接单并核对在途请求和回执，再停本服务、只读签发和草稿套接字。保留状态、原仓及原系统代。不要改原运行器、服务器或 Comin 来源。严禁重启、双写和自动部署。
 
+* 配置草稿后备包
+
+#14 使用旧的共享身份、两份 Skill 和不同的请求格式，仅保留作历史恢复。#19 和 #22 的正常包相同。两个引用若解析到同一个 Nix 路径，不能互作独立回退。
+
+=.#symphony-rollback-units= 用同一原生运行器和专用 Developer 构建另一组单元，关闭 =allowWorkpad= 。仅接受明确授权的配置草稿。接单端在检出和占用事件前拒绝调研，写端在调用签发程序读取密钥前拒绝申请评论令牌。后备写端不申请 Workpad 状态目录。它与正常包共享运行器和交付代码，不能隔离二者共有的故障。
+
+在受信本机使用独立检出。发布前以待合入的完整提交核验已保留的后备包。策略不匹配时停止发布，先单独审查配套后备包并对目标提交预验。禁止从运行中的工作区重写摘要、恢复旧 App 或关闭检查。合并后核实本人审查和合并记录，再以已合并主线的完整提交重验。正常包和后备包的摘要都应与目标策略一致。
+
+#+begin_src sh
+# TARGET 为已核对的完整提交号，SPARE 为待验证的受信单元包路径。
+bash checks/symphony-rollback.sh "$SPARE" "$TARGET"
+# 新建或更新后备包时先预览，构建和保留引用均需本人授权。
+nix build --offline --no-update-lock-file --no-link --dry-run .#symphony-rollback-units
+SPARE=$(nix build --offline --no-update-lock-file --no-link --print-out-paths .#symphony-rollback-units)
+bash checks/symphony-rollback.sh "$SPARE" "$TARGET"
+#+end_src
+
+验收在断网沙箱中使用单元自带的分类器、检出钩子与提交命令。只在临时检出给 MPV 配置追加注释，验证请求归档、调研拒绝与重复事件拦截。不加载登录、不调用模型、不连接交付套接字。该结果不能替代线上写入验收。
+
+按已验收的提交分别保留后备和原有单元引用。实际切换另行授权。先暂停接单、核对活动任务和回执，再按上节顺序停止本服务，整组替换四个单元。保留原启用时间、持久状态和开机链接。重新加载后核对实际单元、策略摘要与业务状态，确认无在途交付。套接字累计接入次数可能跨停启保留。恢复双模式前重新核验目标主线与正常包。
+
 * 审查与实测
 
 [[https://github.com/fymen/nixos-workstations/pull/8][#8]] 合入 =* @fymen= 后移除了旧 =agent-review= 。[[https://github.com/fymen/nixos-workstations/rules/30529383][主线审查规则]]不设豁免，严格跟进主线，要求 Actions 的 =checks= 、讨论解决、本人作为代码所有者正式批准和最近推送复审。新提交使旧批准失效。[[https://github.com/fymen/nixos-workstations/rules/30609950][主线更新规则]]单独限制更新者，仅对本人豁免该项。机器人不能更新主线。本人创建 PR 时不能自批，需另行授权独立提交者交付。只允许本人正常手动合并，遇到 bypass 提示立即停止。

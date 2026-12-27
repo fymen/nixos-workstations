@@ -2,6 +2,11 @@
 let
   inherit (configurations) desktop laptop;
   on = desktop.extendModules { modules = [ { services.symphony.enable = true; } ]; };
+  rollback = on.extendModules { modules = [ { services.symphony.allowWorkpad = false; } ]; };
+  bundle = host: host.pkgs.linkFarm "workstation-symphony-units" (lib.genAttrs [
+    "symphony.service" "ws-symphony-tracker.service"
+    "ws-symphony-draft.socket" "ws-symphony-draft@.service"
+  ] (name: "${host.config.systemd.units.${name}.unit}/${name}"));
   cfg = on.config;
   unit = cfg.systemd.services.symphony;
   reader = cfg.systemd.services.ws-symphony-tracker;
@@ -56,6 +61,17 @@ let
       && reader.serviceConfig.Group == socket.socketConfig.SocketGroup
       && reader.serviceConfig.RuntimeDirectoryMode == "0750"
       && lib.elem "ws-symphony-tracker.service" unit.wants;
+    rollbackDraftsOnly = let
+      services = rollback.config.systemd.services;
+      writer = services."ws-symphony-draft@";
+    in unit.environment.SYMPHONY_WORKPAD == "1" && publisher.environment.SYMPHONY_WORKPAD == "1"
+      && lib.all (s: s.environment.SYMPHONY_WORKPAD == "0"
+        && s.environment.SYMPHONY_POLICY == unit.environment.SYMPHONY_POLICY
+        && s.environment.SYMPHONY_DRAFT_FILES == unit.environment.SYMPHONY_DRAFT_FILES)
+        [ services.symphony writer ]
+      && !(writer.serviceConfig ? StateDirectory)
+      && writer.serviceConfig.LoadCredentialEncrypted == publisher.serviceConfig.LoadCredentialEncrypted
+      && services.symphony.serviceConfig.StateDirectory == unit.serviceConfig.StateDirectory;
     draftIsolation = publisher.serviceConfig.DynamicUser
       && publisher.serviceConfig.User != unit.serviceConfig.User
       && publisher.serviceConfig.StateDirectory == "ws-symphony-workpads"
@@ -81,9 +97,7 @@ let
   };
 in {
   inherit on;
-  units = on.pkgs.linkFarm "workstation-symphony-units" (lib.genAttrs [
-    "symphony.service" "ws-symphony-tracker.service"
-    "ws-symphony-draft.socket" "ws-symphony-draft@.service"
-  ] (name: "${cfg.systemd.units.${name}.unit}/${name}"));
+  units = bundle on;
+  rollbackUnits = bundle rollback;
   verified = builtins.mapAttrs (name: ok: assert lib.assertMsg ok ("Workstation assertion failed: " + name); ok) checks;
 }

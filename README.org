@@ -50,6 +50,8 @@ make parity SOURCE=../play-with-nixOS
 
 =make unit= 包含离线交付测试。=make symphony-native= 断网验证官方程序与沙箱。=make symphony-isolation= 验证当前配置的服务开关和业务隔离。初始迁移的历史派生对照保留在 =make parity= 。构建服务包与实际安装须分别授权。
 
+回退前用[[file:docs/decisions/0004-native-symphony.org::*配置草稿后备包][配置草稿后备包]]核对实际目标提交。后备模式保留当前身份和策略，只接配置草稿，调研留待正常服务恢复。旧版单元仅作历史保留。
+
 * 公开版与本机边界
 
 =flake.nix= 仅在求值需要时从原仓固定快照的锁文件取得同一份私有输入记录。公开锁文件不包含此输入的地址或版本。工作站公开检查禁止 SSH，仅检查清单、语法、测试和凭证模式。完整系统派生与信任摘要留在已具备锁定输入的本机核验。
