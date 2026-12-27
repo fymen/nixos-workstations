@@ -41,7 +41,7 @@ def inspect_hosts(hosts):
 def affected(path, hosts):
     if path.startswith(("docs/", "skills/", "scripts/test_")) or path in {"README.org","AGENTS.md"}:
         return set()
-    if path == "WORKFLOW.md" or path.startswith(("modules/symphony/", ".agents/skills/workstation-")):
+    if path in {"WORKFLOW.md", "system/desktop-packages.nix"} or path.startswith(("modules/symphony/", ".agents/skills/workstation-")):
         return {"desktop"} & set(hosts)
     if path.startswith("hosts/"):
         name = path.split("/")[1]

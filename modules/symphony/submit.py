@@ -7,6 +7,9 @@ import socket
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scope import validate
+
 REQUEST = Path(".local/draft.request")
 LIMIT = 256 * 1024
 
@@ -25,10 +28,11 @@ def snapshot(number):
     git("diff", "--cached", "--exit-code", "--quiet")
     git("diff", "--check")
     names = git("ls-files", "-z", "--modified", "--others", "--exclude-standard")
+    names = set(names.decode().split("\0")) - {""}
+    validate("origin/master", names)
     files = {}
-    for name in sorted(set(names.decode().split("\0")) - {""}):
+    for name in sorted(names):
         path = Path(name)
-        need(path.resolve() == Path.cwd() / name and path.is_file() and path.stat().st_size <= LIMIT)
         files[name] = path.read_bytes().decode()
     need(bool(files))
     body = dict(number=number, event=Path(".git/symphony-event").read_text().strip(),
@@ -44,9 +48,7 @@ def request():
     need(match and not REQUEST.exists())
     data = snapshot(int(match[1]))
     subprocess.run(["make", "ci"], check=True)
-    impact = subprocess.check_output(["make", "-s", "impact", "FORMAT=json"])
-    for host in json.loads(impact)["affected"]:
-        subprocess.run(["make", "verify", "HOST=" + host], check=True)
+    subprocess.run(["make", "-s", "impact", "FORMAT=json"], check=True)
     need(snapshot(int(match[1])) == data)
     REQUEST.parent.mkdir(exist_ok=True)
     with REQUEST.open("x") as f:

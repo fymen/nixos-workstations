@@ -34,7 +34,7 @@ let
   socket = "ws-symphony-draft";
   tools = with pkgs; [ bash bubblewrap coreutils curl git gnugrep gnumake jq nix python3 gitleaks ];
   submit = pkgs.writeShellScriptBin "workstation-submit" ''
-    exec ${pkgs.python3}/bin/python3 -IB ${./submit.py} "$@"
+    exec ${pkgs.python3}/bin/python3 -IB ${./.}/submit.py "$@"
   '';
   # Check the clean reconstruction without the App credential, login or network.
   verify = pkgs.writeShellScript "verify-workstation-draft" ''
@@ -64,9 +64,9 @@ in
   options.services.symphony.enable = lib.mkEnableOption "OpenAI Symphony for workstation Issues";
 
   options.services.symphony.draftFiles = lib.mkOption {
-    type = lib.types.listOf (lib.types.strMatching "(README[.]org|docs/notes/[a-zA-Z0-9_-]+[.]org)");
-    default = [ "README.org" ];
-    description = "Upper bound on files the owner can authorize for automatic draft delivery.";
+    type = lib.types.nullOr (lib.types.listOf lib.types.str);
+    default = null;
+    description = "Optional narrower file list. The installed path policy always applies.";
   };
 
   config = lib.mkIf cfg.enable {
@@ -152,7 +152,8 @@ in
         ERL_CRASH_DUMP = "/dev/null";
         SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
         SYMPHONY_WORKSPACES = "${home}/work";
-        SYMPHONY_HOOK = "${./task.sh}";
+        SYMPHONY_DRAFT_FILES = builtins.toJSON cfg.draftFiles;
+        SYMPHONY_HOOK = "${./.}/task.sh";
         GIT_TERMINAL_PROMPT = "0";
         # Symphony starts hooks and Codex in login shells. Keep this unit's PATH.
         __ETC_PROFILE_SOURCED = "1";

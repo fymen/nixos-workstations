@@ -9,11 +9,17 @@
 
 * 工单与交付
 
-1. 只处理 Oscar 本人新建的公开 Issue。按模板写明目标、验收和可自动交付的文件，最后由 Oscar 本人加 =symphony:ready= 。#2 仅观察。编辑、改标题、重开或改变标签后须本人重新挂标。移除标签可撤销后续交付，不能撤回已经完成的推送。
+1. 只处理 Oscar 本人新建的公开 Issue。按模板写明目标与验收条件，最后由 Oscar 本人加 =symphony:ready= 。#2 仅观察。编辑、改标题、重开或改变标签后须本人重新挂标。移除标签可撤销后续交付，不能撤回已经完成的推送。
 2. [[file:../../modules/symphony/task.sh][启动钩子]]核对仓库、作者、最后编辑、操作者和启用时间。以加标事件 ID 占用持久目录。一次挂标最多执行一次模型回合，失败后保留现场。上游可能重复调度仍有标签的 Issue，结束后请摘标。任务目录必须是专用空目录，不能复用个人检出。
 3. [[file:../../.agents/skills/workstation-change/SKILL.md][开发 Skill]] 使用原生 =github_api= 读取工单与反馈，按现有 Makefile 开发、自审并记录 =.local/handoff.org= 。首次从最新 master 开发。返工沿用同一开放草稿，在原 PR 留下反馈后摘标再挂标。分支落后时先另行授权 Developer 跟进主线，重新验证。
-4. 自动交付只接受本人在“允许自动交付的文件”逐行列出且已安装清单允许的文件。默认仅 =README.org= 。[[file:../../.agents/skills/workstation-delivery/SKILL.md][交付 Skill]] 在同一回合末尾运行 =workstation-submit --draft= ，执行 CI、影响分析和相关主机验证，再冻结差异摘要。退出钩子只在请求和内容匹配时转交。失败也会执行退出钩子，不能以此判定成功。
+4. 普通 NixOS 配置在本人需求内默认可开发并交付草稿。“允许自动交付的文件”可选，填写后严格限制整份差异，=README.org= 必须列明。[[file:../../.agents/skills/workstation-delivery/SKILL.md][交付 Skill]] 在同一回合末尾运行 =workstation-submit --draft= ，执行 =make ci= 和影响分析再冻结差异。失败也会执行退出钩子，不能以此判定成功。
 5. 独立 Developer 在干净检出复查授权、最新主线、分支、变更范围和唯一草稿。断网且不带凭证复验 =make ci= 后提交并推送到 =codex/gh-N= ，创建或更新一份无部署 Draft PR。核对 =handoff/GH-N/事件ID/tree/.local/draft.receipt= 、远端提交和 Actions。回执缺失先人工对账，只能在父提交、事件和完整差异匹配时恢复，不强推、不重复开单。
+
+* 配置范围和人工审查
+
+- [[file:../../modules/symphony/scope.py][受信路径策略]]用于返工检出、请求和干净检出。只接受普通配置目录内的 Nix 文本，拒绝受保护文件、路径穿越、软链接和可执行文件。可用 =services.symphony.draftFiles= 进一步收窄，空列表禁止交付。
+- 路径不能证明配置的实际行为安全。既有 CI 做语法、库存、单测和凭证扫描，不在持有登录或 App 凭证的进程中对候选做整机求值。若任务涉及权限、凭证、启动、网络信任或发布，须另行授权，即使改动位于普通文件中。
+- 自动化止于草稿。人工核对完整差异、Actions 和影响范围后，在受信本机逐台运行 =make verify= 和 =make cost= ，复核 =make symphony-isolation= 。仅 Oscar 转待审、正式审查并手动合并。服务隔离对照使用当前配置，=make parity= 保留初始迁移的历史派生断言。
 
 * 身份与运行条件
 
@@ -26,6 +32,8 @@
 - 只有外部授权后才能创建 =/var/lib/ws-symphony-authorized-after= ，须由 root 持有、权限 0644，单行 UTC 时间如 =2026-12-27T00:00:00Z= 。仅接受严格晚于实际启用时间的挂标事件。首次上线不要沿用示例时间，重启不能重置已消费记录。缺少标记时各单元跳过，缺少独立登录或有效令牌时不开工。
 
 * 验证与回退
+
+- 独立安装时保留持久启动链接。=ws-symphony.conf= 通过 tmpfiles 在每次开机维护 =/run/systemd/system/multi-user.target.wants/symphony.service= 。同时核实 =systemctl is-enabled symphony.service= 返回 =enabled-runtime= 及启动目标依赖。
 
 - =make ci= 包含本地真实 Git、授权范围、去重、恢复和凭证扫描。=make symphony-native= 断网运行固定的官方发布版并创建真实 App Server 线程，不发起模型请求。=make symphony-isolation= 对照 desktop 开关、历史派生、其他服务与 laptop。真实凭证、激活和生产任务另行验收。
 - =.#desktop-with-symphony= 仅供离线构建。=.#symphony-units= 从同一 NixOS 配置生成四个独立单元，供批准后分阶段加载。需配套独立组和登录、受保护的启用时间及加密凭证。合并 PR 不会安装或激活它们。未核对共享身份入口前不得切换整机配置。
